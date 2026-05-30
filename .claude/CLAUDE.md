@@ -1,0 +1,76 @@
+# Claude Instructions — Shelf Ward
+
+## Project Overview
+
+Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon search results. Blocked results are visually suppressed. Author identity is stored as `{ id, name }` using the Amazon `/e/[id]` URL pattern.
+
+## Tech Stack
+
+- **TypeScript** strict mode, no `any`
+- **React 19** — functional components + hooks only
+- **Vite 8** — multi-entry build (options page, background, content script)
+- **Tailwind CSS 4** — utilities only, no custom CSS files (except `src/index.css` for `@theme` tokens)
+- **webextension-polyfill** — always use `browser.*`, never `chrome.*` directly
+- **Vitest** + React Testing Library
+
+## Key Architecture
+
+```
+src/
+  background.ts     Minimal service worker — opens options page on icon click
+  content.ts        Wires browser storage to DOM utilities; has module-level side effects
+  contentUtils.ts   Pure, exported DOM functions — testable without browser mocks
+  Options.tsx       Full-page React options UI
+  options-main.tsx  Options page entry point
+  types.ts          BlockedAuthor { id, name } + StorageData
+  index.css         @import "tailwindcss" + @theme SC tokens
+```
+
+**Important:** `content.ts` has side effects at module level (`init()`, `attachObserver()`). Tests should import from `contentUtils.ts` directly, not `content.ts`.
+
+## Coding Rules
+
+1. **TypeScript** — no `any`; cast browser storage results via `(data as unknown) as StorageData`
+2. **React** — functional components, hooks only, always clean up `useEffect` listeners
+3. **Browser APIs** — `browser.*` from `webextension-polyfill` everywhere
+4. **Tailwind** — utilities only; SC brand colors available as `text-sc-navy`, `bg-sc-blue`, etc.
+5. **No comments** unless the WHY is non-obvious
+
+## SC Brand
+
+- Navy `#1a1f3a` — headers, primary UI
+- Stellar Blue `#4a9eff` — interactive elements, accents
+- Silver `#c0c8d8` — borders, secondary text
+- Error `#ef4444` — destructive actions
+
+See `.claude/BRAND_GUIDELINES.md` for full reference.
+
+## Build & Dev Commands
+
+```bash
+npm run dev              # Chrome watch mode
+npm run dev:firefox      # Firefox watch mode
+npm run build            # Both Chrome + Firefox (production)
+npm run build:chrome     # Chrome only → dist/chrome/
+npm run build:firefox    # Firefox only → dist/firefox/
+npm run test             # Vitest watch mode
+npm run test:run         # Single run
+npm run lint             # ESLint
+```
+
+## Loading the Extension
+
+**Chrome:** `chrome://extensions` → Developer mode → Load unpacked → `dist/chrome/`
+**Firefox:** `about:debugging` → Load Temporary Add-on → `dist/firefox/manifest.json`
+
+## Key Files for Common Tasks
+
+| Task | File |
+|------|------|
+| Change how authors are detected | `src/contentUtils.ts` — `extractAuthorId()` + selector `a[href*="/e/B"]` |
+| Change button appearance | `src/contentUtils.ts` — `STYLES` constant |
+| Change suppression style | `src/contentUtils.ts` — `.sw-blocked` in `STYLES` |
+| Change options page UI | `src/Options.tsx` |
+| Change what's stored | `src/types.ts` → `BlockedAuthor` |
+| Change build output | `vite.config.ts` |
+| Change manifest permissions | `manifest-chrome.json` + `manifest-firefox.json` |
