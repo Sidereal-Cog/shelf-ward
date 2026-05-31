@@ -27,13 +27,13 @@ export const STYLES = `
     color: #4a9eff;
   }
   .sw-block-btn[data-blocked="true"] {
-    background: #1a1f3a;
-    border-color: #1a1f3a;
+    background: #ef4444;
+    border-color: #ef4444;
     color: #ffffff;
   }
   .sw-block-btn[data-blocked="true"]:hover {
-    background: #ef4444;
-    border-color: #ef4444;
+    background: #1a1f3a;
+    border-color: #1a1f3a;
     color: #ffffff;
   }
   .sw-blocked {
@@ -137,7 +137,10 @@ export function injectButtonsOnDetailPage(
 ): void {
   const blockedIds = getBlockedIds(blockedAuthors);
   const authorLinks = document.querySelectorAll<HTMLAnchorElement>(
-    '#bylineInfo a[href*="/e/B"], #bylineInfo a[href*="field-author="], .author a[href*="/e/B"], .author a[href*="field-author="]',
+    '#bylineInfo a[href*="/e/B"], #bylineInfo a[href*="field-author="], ' +
+      '.author a[href*="/e/B"], .author a[href*="field-author="], ' +
+      '#moreAboutTheAuthorCard_feature_div a[href*="/e/B"], ' +
+      '#moreAboutTheAuthorCard_feature_div a[href*="field-author="]',
   );
 
   authorLinks.forEach((link) => {

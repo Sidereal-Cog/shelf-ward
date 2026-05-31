@@ -234,7 +234,58 @@ describe('injectButtonsOnDetailPage', () => {
     expect(btn).not.toBeNull();
     expect(btn.dataset.blocked).toBe('true');
   });
+
+  it('injects a Block button for an unblocked author in the About the Author card', () => {
+    makeAboutAuthorCard(AUTHOR_A);
+    injectButtonsOnDetailPage([], vi.fn());
+
+    const btn = document.querySelector('.sw-block-btn') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    expect(btn.textContent).toBe('Block');
+    expect(btn.dataset.blocked).toBe('false');
+  });
+
+  it('injects a Blocked button for an already-blocked author in the About the Author card', () => {
+    makeAboutAuthorCard(AUTHOR_A);
+    injectButtonsOnDetailPage([AUTHOR_A], vi.fn());
+
+    const btn = document.querySelector('.sw-block-btn') as HTMLButtonElement;
+    expect(btn.textContent).toBe('Blocked');
+    expect(btn.dataset.blocked).toBe('true');
+  });
+
+  it('does not inject a duplicate button in the About the Author card on re-call', () => {
+    makeAboutAuthorCard(AUTHOR_A);
+    injectButtonsOnDetailPage([], vi.fn());
+    injectButtonsOnDetailPage([], vi.fn());
+
+    expect(document.querySelectorAll('.sw-block-btn')).toHaveLength(1);
+  });
+
+  it('injects buttons in both byline and About the Author card when both are present', () => {
+    makeByline(AUTHOR_A);
+    makeAboutAuthorCard(AUTHOR_A);
+    injectButtonsOnDetailPage([AUTHOR_A], vi.fn());
+
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.sw-block-btn');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].dataset.blocked).toBe('true');
+    expect(buttons[1].dataset.blocked).toBe('true');
+  });
 });
+
+function makeAboutAuthorCard(...authors: Array<{ id: string; name: string }>): HTMLElement {
+  const card = document.createElement('div');
+  card.id = 'moreAboutTheAuthorCard_feature_div';
+  authors.forEach(({ id, name }) => {
+    const link = document.createElement('a');
+    link.href = `https://www.amazon.com/${name.replace(' ', '-')}/e/${id}/`;
+    link.textContent = name;
+    card.appendChild(link);
+  });
+  document.body.appendChild(card);
+  return card;
+}
 
 // ── suppressDetailPageImage ───────────────────────────────────────────────────
 

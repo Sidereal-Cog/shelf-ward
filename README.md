@@ -4,7 +4,9 @@ A browser extension that lets you block authors on Amazon and gray out their sea
 
 ## How it works
 
-On Amazon search results pages, each author link gets a **Block** button. Click it to suppress that author's results. Blocked results are grayed out and desaturated. Click **Unblock** to restore them.
+On Amazon search results pages, each author link gets a **Block** button. Click it to suppress that author's results. Blocked results are grayed out and desaturated. Hover a blocked button to reveal **Unblock**.
+
+On book detail pages, Block buttons appear next to the author's name in the byline and in the "About the Author" section. The book cover image is also grayed out when the author is blocked.
 
 Blocked authors are stored in `browser.storage.sync` so the list persists across sessions and devices.
 
@@ -68,7 +70,7 @@ npm run test:run   # single run
 src/
   background.ts      Service worker — opens options page on icon click
   content.ts         Amazon page injection — wires storage to DOM utilities
-  contentUtils.ts    Pure DOM functions (testable): inject buttons, suppress cards
+  contentUtils.ts    Pure DOM functions (testable): inject buttons, suppress results/images
   Options.tsx        Options page React component
   options-main.tsx   Options page entry point
   types.ts           Shared types: BlockedAuthor, StorageData

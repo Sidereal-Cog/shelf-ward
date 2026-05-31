@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon. Blocked search results are visually suppressed. On book detail pages (`/dp/` and `/gp/product/`), block buttons appear in the byline and the cover image is grayed out for blocked authors. Author identity is stored as `{ id, name }` where `id` is either the Amazon author page ID (`B[A-Z0-9]+`) or a name-based key (`author:Name`) for co-authors without a profile page.
+Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon. Blocked search results are visually suppressed. On book detail pages (`/dp/` and `/gp/product/`), block buttons appear in the byline and in the "About the Author" section (`#moreAboutTheAuthorCard_feature_div`), and the cover image is grayed out for blocked authors. Author identity is stored as `{ id, name }` where `id` is either the Amazon author page ID (`B[A-Z0-9]+`) or a name-based key (`author:Name`) for co-authors without a profile page.
 
 ## Tech Stack
 
@@ -27,6 +27,8 @@ src/
 ```
 
 **Important:** `content.ts` has side effects at module level (`init()`, `attachObserver()`). Tests should import from `contentUtils.ts` directly, not `content.ts`.
+
+**Build note:** `content.ts` and `background.ts` are bundled by esbuild (IIFE format) via a custom Vite plugin — they are not rollup entries. Only `options.html` goes through Vite's rollup pipeline. Add new content/background scripts via the `bundleContentScripts` plugin in `vite.config.ts`.
 
 ## Coding Rules
 
