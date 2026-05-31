@@ -58,8 +58,13 @@ export function injectStyles(): void {
 // ── Author ID extraction ──────────────────────────────────────────────────────
 
 export function extractAuthorId(href: string): string | null {
-  const match = /\/e\/(B[A-Z0-9]+)/i.exec(href);
-  return match ? match[1] : null;
+  const profileMatch = /\/e\/(B[A-Z0-9]+)/i.exec(href);
+  if (profileMatch) return profileMatch[1];
+
+  const fieldAuthorMatch = /[?&]field-author=([^&#]+)/.exec(href);
+  if (fieldAuthorMatch) return `author:${decodeURIComponent(fieldAuthorMatch[1].replace(/\+/g, ' '))}`;
+
+  return null;
 }
 
 // ── Blocked ID helpers ────────────────────────────────────────────────────────
@@ -106,7 +111,7 @@ export function injectButtons(
   const cards = document.querySelectorAll('[data-component-type="s-search-result"]');
 
   cards.forEach((card) => {
-    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"]');
+    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]');
 
     authorLinks.forEach((link) => {
       if (link.dataset.swProcessed) return;
@@ -126,18 +131,53 @@ export function injectButtons(
   });
 }
 
+export function injectButtonsOnDetailPage(
+  blockedAuthors: BlockedAuthor[],
+  onToggle: (author: BlockedAuthor) => void,
+): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const authorLinks = document.querySelectorAll<HTMLAnchorElement>(
+    '#bylineInfo a[href*="/e/B"], #bylineInfo a[href*="field-author="], .author a[href*="/e/B"], .author a[href*="field-author="]',
+  );
+
+  authorLinks.forEach((link) => {
+    if (link.dataset.swProcessed) return;
+    link.dataset.swProcessed = 'true';
+
+    const authorId = extractAuthorId(link.href);
+    if (!authorId) return;
+
+    const author: BlockedAuthor = { id: authorId, name: link.innerText.trim() };
+    const btn = createBlockButton(author, blockedIds.has(authorId), onToggle);
+    link.insertAdjacentElement('afterend', btn);
+  });
+}
+
 export function suppressCards(blockedAuthors: BlockedAuthor[]): void {
   const blockedIds = getBlockedIds(blockedAuthors);
   const cards = document.querySelectorAll('[data-component-type="s-search-result"]');
 
   cards.forEach((card) => {
-    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"]');
+    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]');
     const isBlocked = Array.from(authorLinks).some((link) => {
       const id = extractAuthorId(link.href);
       return id !== null && blockedIds.has(id);
     });
     card.classList.toggle('sw-blocked', isBlocked);
   });
+}
+
+export function suppressDetailPageImage(blockedAuthors: BlockedAuthor[]): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const authorLinks = document.querySelectorAll<HTMLAnchorElement>(
+    '#bylineInfo a[href*="/e/B"], #bylineInfo a[href*="field-author="], .author a[href*="/e/B"], .author a[href*="field-author="]',
+  );
+  const isBlocked = Array.from(authorLinks).some((link) => {
+    const id = extractAuthorId(link.href);
+    return id !== null && blockedIds.has(id);
+  });
+  const image = document.getElementById('imgTagWrapperId') ?? document.getElementById('landingImage');
+  if (image) image.classList.toggle('sw-blocked', isBlocked);
 }
 
 export function refreshUI(blockedAuthors: BlockedAuthor[]): void {

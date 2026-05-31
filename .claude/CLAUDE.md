@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon search results. Blocked results are visually suppressed. Author identity is stored as `{ id, name }` using the Amazon `/e/[id]` URL pattern.
+Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon. Blocked search results are visually suppressed. On book detail pages (`/dp/` and `/gp/product/`), block buttons appear in the byline and the cover image is grayed out for blocked authors. Author identity is stored as `{ id, name }` where `id` is either the Amazon author page ID (`B[A-Z0-9]+`) or a name-based key (`author:Name`) for co-authors without a profile page.
 
 ## Tech Stack
 
@@ -22,7 +22,7 @@ src/
   contentUtils.ts   Pure, exported DOM functions — testable without browser mocks
   Options.tsx       Full-page React options UI
   options-main.tsx  Options page entry point
-  types.ts          BlockedAuthor { id, name } + StorageData
+  types.ts          BlockedAuthor { id, name } + StorageData  (id is ASIN or "author:Name")
   index.css         @import "tailwindcss" + @theme SC tokens
 ```
 
@@ -67,7 +67,10 @@ npm run lint             # ESLint
 
 | Task | File |
 |------|------|
-| Change how authors are detected | `src/contentUtils.ts` — `extractAuthorId()` + selector `a[href*="/e/B"]` |
+| Change how authors are detected | `src/contentUtils.ts` — `extractAuthorId()` handles both `/e/B[ID]` and `field-author=` URLs |
+| Change search result buttons | `src/contentUtils.ts` — `injectButtons()` |
+| Change detail page buttons | `src/contentUtils.ts` — `injectButtonsOnDetailPage()` |
+| Change detail page image suppression | `src/contentUtils.ts` — `suppressDetailPageImage()` |
 | Change button appearance | `src/contentUtils.ts` — `STYLES` constant |
 | Change suppression style | `src/contentUtils.ts` — `.sw-blocked` in `STYLES` |
 | Change options page UI | `src/Options.tsx` |

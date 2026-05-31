@@ -1,31 +1,45 @@
 import browser from 'webextension-polyfill';
 import type { BlockedAuthor, StorageData } from './types';
-import { injectButtons, injectStyles, refreshUI, suppressCards } from './contentUtils';
+import { injectButtons, injectButtonsOnDetailPage, injectStyles, refreshUI, suppressCards, suppressDetailPageImage } from './contentUtils';
+
+function isDetailPage(): boolean {
+  return /\/(dp|gp\/product)\/[A-Z0-9]+/i.test(location.pathname);
+}
 
 async function toggleBlock(author: BlockedAuthor): Promise<void> {
-  const data = ((await browser.storage.sync.get({ blockedAuthors: [] })) as unknown) as StorageData;
-  const current = data.blockedAuthors;
-  const isBlocked = current.some((a) => a.id === author.id);
+  try {
+    const data = ((await browser.storage.sync.get({ blockedAuthors: [] })) as unknown) as StorageData;
+    const current = data.blockedAuthors;
+    const isBlocked = current.some((a) => a.id === author.id);
 
-  const updated: BlockedAuthor[] = isBlocked
-    ? current.filter((a) => a.id !== author.id)
-    : [...current, author];
+    const updated: BlockedAuthor[] = isBlocked
+      ? current.filter((a) => a.id !== author.id)
+      : [...current, author];
 
-  await browser.storage.sync.set({ blockedAuthors: updated });
+    await browser.storage.sync.set({ blockedAuthors: updated });
+  } catch {
+    // Extension was reloaded; ignore stale button clicks.
+  }
 }
 
 async function init(): Promise<void> {
   injectStyles();
 
   const data = ((await browser.storage.sync.get({ blockedAuthors: [] })) as unknown) as StorageData;
-  injectButtons(data.blockedAuthors, (author) => void toggleBlock(author));
-  suppressCards(data.blockedAuthors);
+  if (isDetailPage()) {
+    injectButtonsOnDetailPage(data.blockedAuthors, (author) => void toggleBlock(author));
+    suppressDetailPageImage(data.blockedAuthors);
+  } else {
+    injectButtons(data.blockedAuthors, (author) => void toggleBlock(author));
+    suppressCards(data.blockedAuthors);
+  }
 }
 
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync' || !changes['blockedAuthors']) return;
   const newList = (changes['blockedAuthors'].newValue as BlockedAuthor[]) ?? [];
   refreshUI(newList);
+  if (isDetailPage()) suppressDetailPageImage(newList);
 });
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -35,8 +49,15 @@ const observer = new MutationObserver(() => {
   debounceTimer = setTimeout(() => {
     void browser.storage.sync.get({ blockedAuthors: [] }).then((data) => {
       const { blockedAuthors } = (data as unknown) as StorageData;
-      injectButtons(blockedAuthors, (author) => void toggleBlock(author));
-      suppressCards(blockedAuthors);
+      if (isDetailPage()) {
+        injectButtonsOnDetailPage(blockedAuthors, (author) => void toggleBlock(author));
+        suppressDetailPageImage(blockedAuthors);
+      } else {
+        injectButtons(blockedAuthors, (author) => void toggleBlock(author));
+        suppressCards(blockedAuthors);
+      }
+    }).catch(() => {
+      observer.disconnect();
     });
   }, 300);
 });
