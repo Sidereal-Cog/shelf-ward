@@ -73,6 +73,35 @@ npm run lint             # ESLint
 **Chrome:** `chrome://extensions` → Developer mode → Load unpacked → `dist/chrome/`
 **Firefox:** `about:debugging` → Load Temporary Add-on → `dist/firefox/manifest.json`
 
+## Types
+
+```typescript
+BlockedAuthor { id: string; name: string }
+// id is either a bare ASIN ("B001AAAA00") or a name key ("author:Full Name")
+
+StorageData { blockedAuthors: BlockedAuthor[] }
+// stored under the key "blockedAuthors" in browser.storage.sync
+```
+
+## contentUtils.ts — Exported API
+
+| Function | Signature | Purpose |
+|----------|-----------|---------|
+| `injectStyles` | `() → void` | Injects `.sw-block-btn` / `.sw-blocked` CSS into the page (idempotent) |
+| `extractAuthorId` | `(href: string) → string \| null` | Parses `/e/BASIN` → `"BASIN"` or `field-author=X` → `"author:X"` from a URL |
+| `getBlockedIds` | `(authors: BlockedAuthor[]) → Set<string>` | Returns a Set of blocked author IDs for fast lookup |
+| `createBlockButton` | `(author, isBlocked, onToggle) → HTMLButtonElement` | Creates a styled Block/Blocked/Unblock button |
+| `injectButtons` | `(blocked, onToggle) → void` | Inserts block buttons on search result cards (`[data-component-type="s-search-result"]`) |
+| `injectButtonsOnDetailPage` | `(blocked, onToggle) → void` | Inserts block buttons in `#bylineInfo`, `.author`, and `#moreAboutTheAuthorCard_feature_div` |
+| `suppressCards` | `(blocked) → void` | Toggles `.sw-blocked` on search result cards |
+| `suppressCarouselItems` | `(blocked) → void` | Toggles `.sw-blocked` on carousel `<li>` items outside the main product area |
+| `suppressDetailPageImage` | `(blocked) → void` | Toggles `.sw-blocked` on `#imgTagWrapperId` / `#landingImage` |
+| `refreshUI` | `(blocked) → void` | Re-syncs all button states and re-runs `suppressCards` (called on storage change) |
+
+**CSS classes injected into the page:**
+- `.sw-block-btn` — the inline block/unblock button; `data-blocked="true"` when active
+- `.sw-blocked` — applied to suppressed elements; `opacity: 0.3`, `filter: grayscale(100%)`
+
 ## Key Files for Common Tasks
 
 | Task | File |
