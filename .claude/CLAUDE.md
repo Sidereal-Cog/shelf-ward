@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon. Blocked search results are visually suppressed. On book detail pages (`/dp/` and `/gp/product/`), block buttons appear in the byline and in the "About the Author" section (`#moreAboutTheAuthorCard_feature_div`), and the cover image is grayed out for blocked authors. Author identity is stored as `{ id, name }` where `id` is either the Amazon author page ID (`B[A-Z0-9]+`) or a name-based key (`author:Name`) for co-authors without a profile page.
+Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon. Blocked search results are visually suppressed. On book detail pages (`/dp/` and `/gp/product/`), block buttons appear in the byline and in the "About the Author" section (`#moreAboutTheAuthorCard_feature_div`), the cover image is grayed out, and books by blocked authors in recommendation carousels (e.g. "Customers who viewed this item also viewed") are also grayed out. Author identity is stored as `{ id, name }` where `id` is either the Amazon author page ID (`B[A-Z0-9]+`) or a name-based key (`author:Name`) for co-authors without a profile page.
 
 ## Tech Stack
 
@@ -37,6 +37,14 @@ src/
 3. **Browser APIs** — `browser.*` from `webextension-polyfill` everywhere
 4. **Tailwind** — utilities only; SC brand colors available as `text-sc-navy`, `bg-sc-blue`, etc.
 5. **No comments** unless the WHY is non-obvious
+6. **Extension context invalidated** — In Chrome MV3, `browser.storage` calls inside callbacks (setTimeout, MutationObserver, event listeners) can throw *synchronously* when the extension is reloaded, before any Promise is returned. A `.catch()` alone won't catch this. Always pair with an outer `try/catch` that disconnects the observer or otherwise cleans up:
+   ```typescript
+   try {
+     void browser.storage.sync.get(...).then(...).catch(() => observer.disconnect());
+   } catch {
+     observer.disconnect();
+   }
+   ```
 
 ## SC Brand
 
@@ -73,6 +81,7 @@ npm run lint             # ESLint
 | Change search result buttons | `src/contentUtils.ts` — `injectButtons()` |
 | Change detail page buttons | `src/contentUtils.ts` — `injectButtonsOnDetailPage()` |
 | Change detail page image suppression | `src/contentUtils.ts` — `suppressDetailPageImage()` |
+| Change carousel suppression | `src/contentUtils.ts` — `suppressCarouselItems()` |
 | Change button appearance | `src/contentUtils.ts` — `STYLES` constant |
 | Change suppression style | `src/contentUtils.ts` — `.sw-blocked` in `STYLES` |
 | Change options page UI | `src/Options.tsx` |

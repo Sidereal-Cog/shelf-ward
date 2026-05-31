@@ -170,6 +170,26 @@ export function suppressCards(blockedAuthors: BlockedAuthor[]): void {
   });
 }
 
+export function suppressCarouselItems(blockedAuthors: BlockedAuthor[]): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const processed = new Set<HTMLElement>();
+
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]').forEach((link) => {
+    if (link.closest('#bylineInfo, .author, #moreAboutTheAuthorCard_feature_div')) return;
+
+    const item = link.closest<HTMLElement>('li');
+    if (!item || processed.has(item)) return;
+    processed.add(item);
+
+    const allLinks = item.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]');
+    const isBlocked = Array.from(allLinks).some((l) => {
+      const id = extractAuthorId(l.href);
+      return id !== null && blockedIds.has(id);
+    });
+    item.classList.toggle('sw-blocked', isBlocked);
+  });
+}
+
 export function suppressDetailPageImage(blockedAuthors: BlockedAuthor[]): void {
   const blockedIds = getBlockedIds(blockedAuthors);
   const authorLinks = document.querySelectorAll<HTMLAnchorElement>(

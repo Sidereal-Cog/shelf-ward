@@ -5,6 +5,7 @@ import {
   injectButtonsOnDetailPage,
   refreshUI,
   suppressCards,
+  suppressCarouselItems,
   suppressDetailPageImage,
 } from '../../src/contentUtils';
 import type { BlockedAuthor } from '../../src/types';
@@ -323,6 +324,73 @@ describe('suppressDetailPageImage', () => {
     const img = makeImage();
     suppressDetailPageImage([CO_AUTHOR]);
     expect(img).toHaveClass('sw-blocked');
+  });
+});
+
+// ── suppressCarouselItems ─────────────────────────────────────────────────────
+
+describe('suppressCarouselItems', () => {
+  function makeCarouselItem(author: BlockedAuthor): HTMLElement {
+    const li = document.createElement('li');
+    li.className = 'a-carousel-item';
+    const a = document.createElement('a');
+    a.href = `https://www.amazon.com/Some-Book/e/${author.id}/`;
+    a.textContent = author.name;
+    li.appendChild(a);
+    document.body.appendChild(li);
+    return li;
+  }
+
+  function makeFieldAuthorCarouselItem(fieldAuthor: string, name: string): HTMLElement {
+    const li = document.createElement('li');
+    li.className = 'a-carousel-item';
+    const a = document.createElement('a');
+    a.href = `https://www.amazon.com/s?field-author=${encodeURIComponent(fieldAuthor)}`;
+    a.textContent = name;
+    li.appendChild(a);
+    document.body.appendChild(li);
+    return li;
+  }
+
+  it('applies sw-blocked to the carousel item when its author is blocked', () => {
+    const item = makeCarouselItem(AUTHOR_A);
+    suppressCarouselItems([AUTHOR_A]);
+    expect(item).toHaveClass('sw-blocked');
+  });
+
+  it('removes sw-blocked when the author is unblocked', () => {
+    const item = makeCarouselItem(AUTHOR_A);
+    suppressCarouselItems([AUTHOR_A]);
+    suppressCarouselItems([]);
+    expect(item).not.toHaveClass('sw-blocked');
+  });
+
+  it('suppresses only the blocked item when multiple items are present', () => {
+    const itemA = makeCarouselItem(AUTHOR_A);
+    const itemB = makeCarouselItem(AUTHOR_B);
+    suppressCarouselItems([AUTHOR_A]);
+    expect(itemA).toHaveClass('sw-blocked');
+    expect(itemB).not.toHaveClass('sw-blocked');
+  });
+
+  it('applies sw-blocked for a co-author with a field-author link', () => {
+    const item = makeFieldAuthorCarouselItem('Nick Law', 'Nick Law');
+    suppressCarouselItems([CO_AUTHOR]);
+    expect(item).toHaveClass('sw-blocked');
+  });
+
+  it('does not suppress li elements inside the product byline area', () => {
+    const byline = document.createElement('div');
+    byline.id = 'bylineInfo';
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `https://www.amazon.com/Some-Book/e/${AUTHOR_A.id}/`;
+    a.textContent = AUTHOR_A.name;
+    li.appendChild(a);
+    byline.appendChild(li);
+    document.body.appendChild(byline);
+    suppressCarouselItems([AUTHOR_A]);
+    expect(li).not.toHaveClass('sw-blocked');
   });
 });
 
