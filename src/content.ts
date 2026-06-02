@@ -1,9 +1,13 @@
 import browser from 'webextension-polyfill';
 import type { BlockedAuthor, StorageData } from './types';
-import { injectButtons, injectButtonsOnDetailPage, injectStyles, refreshUI, suppressAboutAuthorImages, suppressCards, suppressCarouselItems, suppressDetailPageImage } from './contentUtils';
+import { injectButtons, injectButtonsOnDetailPage, injectButtonOnAuthorStorePage, injectAuthorStoreOverlay, injectStyles, refreshUI, suppressAboutAuthorImages, suppressAuthorStoreImages, suppressCards, suppressCarouselItems, suppressDetailPageImage } from './contentUtils';
 
 function isDetailPage(): boolean {
   return /\/(dp|gp\/product)\/[A-Z0-9]+/i.test(location.pathname);
+}
+
+function isAuthorStorePage(): boolean {
+  return /\/stores\/[^/]+\/author\/[A-Z0-9]+/i.test(location.pathname);
 }
 
 async function toggleBlock(author: BlockedAuthor): Promise<void> {
@@ -31,6 +35,10 @@ async function init(): Promise<void> {
     suppressDetailPageImage(data.blockedAuthors);
     suppressAboutAuthorImages(data.blockedAuthors);
     suppressCarouselItems(data.blockedAuthors);
+  } else if (isAuthorStorePage()) {
+    injectButtonOnAuthorStorePage(data.blockedAuthors, (author) => void toggleBlock(author));
+    suppressAuthorStoreImages(data.blockedAuthors);
+    injectAuthorStoreOverlay(data.blockedAuthors, (author) => void toggleBlock(author));
   } else {
     injectButtons(data.blockedAuthors, (author) => void toggleBlock(author));
     suppressCards(data.blockedAuthors);
@@ -45,6 +53,9 @@ browser.storage.onChanged.addListener((changes, area) => {
     suppressDetailPageImage(newList);
     suppressAboutAuthorImages(newList);
     suppressCarouselItems(newList);
+  } else if (isAuthorStorePage()) {
+    suppressAuthorStoreImages(newList);
+    injectAuthorStoreOverlay(newList, (author) => void toggleBlock(author));
   }
 });
 
@@ -61,6 +72,10 @@ const observer = new MutationObserver(() => {
           suppressDetailPageImage(blockedAuthors);
           suppressAboutAuthorImages(blockedAuthors);
           suppressCarouselItems(blockedAuthors);
+        } else if (isAuthorStorePage()) {
+          injectButtonOnAuthorStorePage(blockedAuthors, (author) => void toggleBlock(author));
+          suppressAuthorStoreImages(blockedAuthors);
+          injectAuthorStoreOverlay(blockedAuthors, (author) => void toggleBlock(author));
         } else {
           injectButtons(blockedAuthors, (author) => void toggleBlock(author));
           suppressCards(blockedAuthors);

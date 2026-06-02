@@ -36,6 +36,49 @@ export const STYLES = `
     border-color: #1a1f3a;
     color: #ffffff;
   }
+  .sw-block-btn-authpg-lg {
+    font-size: 13px;
+    padding: 6px 16px;
+    top: 0;
+    margin-left: 0;
+    margin-bottom: 18px;
+    order: 1;
+  }
+  .sw-author-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(239, 68, 68, 0.3);
+    pointer-events: none;
+    z-index: 250;
+  }
+  .sw-author-overlay-banner {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 20px;
+    background: rgba(239, 68, 68, 0.85);
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    pointer-events: auto;
+  }
+  .sw-author-overlay-btn {
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #ffffff;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background 150ms ease;
+  }
+  .sw-author-overlay-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
   .sw-blocked {
     opacity: 0.3 !important;
     transition: opacity 200ms ease;
@@ -195,7 +238,8 @@ export function suppressCards(blockedAuthors: BlockedAuthor[]): void {
       const id = extractAuthorId(link.href);
       return id !== null && blockedIds.has(id);
     });
-    card.classList.toggle('sw-blocked', isBlocked);
+    const target = card.querySelector<HTMLElement>('[data-cy="image-container"]')?.parentElement?.parentElement
+    target?.classList.toggle('sw-blocked', isBlocked);
   });
 }
 
@@ -253,6 +297,94 @@ export function suppressDetailPageImage(blockedAuthors: BlockedAuthor[]): void {
   });
   const image = document.getElementById('imgTagWrapperId') ?? document.getElementById('landingImage');
   if (image) image.classList.toggle('sw-blocked', isBlocked);
+}
+
+export function injectButtonOnAuthorStorePage(
+  blockedAuthors: BlockedAuthor[],
+  onToggle: (author: BlockedAuthor) => void,
+): void {
+  const match = /\/stores\/[^/]+\/author\/([A-Z0-9]+)/i.exec(location.pathname);
+  if (!match) return;
+
+  const authorId = match[1];
+  if (document.querySelector(`.sw-block-btn[data-author-id="${authorId}"]`)) return;
+
+  const nameEl = document.querySelector<HTMLElement>('h1');
+  const authorName = nameEl?.innerText.trim() ?? document.title.split(/[|\-–]/)[0].trim();
+
+  const author: BlockedAuthor = { id: authorId, name: authorName };
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const btn = createBlockButton(author, blockedIds.has(authorId), onToggle);
+  btn.classList.add('sw-block-btn-authpg-lg');
+
+  const followContainer = document.querySelector<HTMLElement>('[class*="_author-header-card_style_follow"]');
+  if (followContainer) {
+    followContainer.insertAdjacentElement('afterend', btn);
+  }
+}
+
+export function suppressAuthorStoreImages(blockedAuthors: BlockedAuthor[]): void {
+  const match = /\/stores\/[^/]+\/author\/([A-Z0-9]+)/i.exec(location.pathname);
+  if (!match) return;
+
+  const isBlocked = getBlockedIds(blockedAuthors).has(match[1]);
+
+  const asImg = document.querySelector<HTMLElement>('img[class*="_author-header-card_style_authorImage"]')
+  const target = asImg?.closest<HTMLElement>('[class*="_author-header-card_style_authorImageSection"]')
+  if(target) {
+    target.classList.toggle('sw-blocked', isBlocked);
+  }
+};
+
+export function injectAuthorStoreOverlay(
+  blockedAuthors: BlockedAuthor[],
+  onToggle: (author: BlockedAuthor) => void,
+): void {
+  const match = /\/stores\/[^/]+\/author\/([A-Z0-9]+)/i.exec(location.pathname);
+  if (!match) return;
+
+  const authorId = match[1];
+  const nameEl = document.querySelector<HTMLElement>('h1');
+  const authorName = nameEl?.innerText.trim() ?? document.title.split(/[|\-–]/)[0].trim();
+  const author: BlockedAuthor = { id: authorId, name: authorName };
+  const isBlocked = getBlockedIds(blockedAuthors).has(authorId);
+
+  if (!isBlocked) {
+    document.getElementById('sw-author-overlay')?.remove();
+    return;
+  }
+
+  const storesPage = document.querySelector<HTMLElement>('div.stores-page');
+  if (!storesPage || document.getElementById('sw-author-overlay')) return;
+
+  if (getComputedStyle(storesPage).position === 'static') {
+    storesPage.style.position = 'relative';
+  }
+
+  const banner = document.createElement('div');
+  banner.className = 'sw-author-overlay-banner';
+
+  const label = document.createElement('span');
+  label.textContent = 'This author is blocked.';
+
+  const unblockBtn = document.createElement('button');
+  unblockBtn.className = 'sw-author-overlay-btn';
+  unblockBtn.textContent = 'Unblock';
+  unblockBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onToggle(author);
+  });
+
+  banner.appendChild(label);
+  banner.appendChild(unblockBtn);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'sw-author-overlay';
+  overlay.className = 'sw-author-overlay';
+  overlay.appendChild(banner);
+
+  storesPage.appendChild(overlay);
 }
 
 export function refreshUI(blockedAuthors: BlockedAuthor[]): void {
