@@ -238,8 +238,7 @@ export function suppressCards(blockedAuthors: BlockedAuthor[]): void {
       const id = extractAuthorId(link.href);
       return id !== null && blockedIds.has(id);
     });
-    const target = card.querySelector<HTMLElement>('[data-cy="image-container"]')?.parentElement?.parentElement
-    target?.classList.toggle('sw-blocked', isBlocked);
+    (card as HTMLElement).classList.toggle('sw-blocked', isBlocked);
   });
 }
 
