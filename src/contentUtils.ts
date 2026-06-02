@@ -38,12 +38,41 @@ export const STYLES = `
   }
   .sw-blocked {
     opacity: 0.3 !important;
-    filter: grayscale(100%) !important;
-    transition: opacity 200ms ease, filter 200ms ease;
+    transition: opacity 200ms ease;
+    position: relative;
+  }
+  .sw-blocked::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backdrop-filter: grayscale(100%);
+    transition: backdrop-filter 200ms ease;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .sw-blocked::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      to bottom right,
+      transparent 47%,
+      #ff0000 47%,
+      #ff0000 53%,
+      transparent 53%
+    );
+    pointer-events: none;
+    z-index: 10;
   }
   .sw-blocked:hover {
     opacity: 0.5 !important;
-    filter: grayscale(60%) !important;
+  }
+  .sw-blocked:hover::before {
+    backdrop-filter: grayscale(60%);
   }
 `;
 
@@ -187,6 +216,29 @@ export function suppressCarouselItems(blockedAuthors: BlockedAuthor[]): void {
       return id !== null && blockedIds.has(id);
     });
     item.classList.toggle('sw-blocked', isBlocked);
+  });
+}
+
+export function suppressAboutAuthorImages(blockedAuthors: BlockedAuthor[]): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const section = document.getElementById('moreAboutTheAuthorCard_feature_div');
+  if (!section) return;
+
+  section.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]').forEach((link) => {
+    const authorId = extractAuthorId(link.href);
+    if (!authorId) return;
+    const isBlocked = blockedIds.has(authorId);
+
+    let ancestor: Element | null = link.parentElement;
+    while (ancestor && ancestor !== section) {
+      const img = ancestor.querySelector('img');
+      if (img) {
+        const target = img.parentElement?.parentElement ?? img.parentElement ?? ancestor;
+        target.classList.toggle('sw-blocked', isBlocked);
+        return;
+      }
+      ancestor = ancestor.parentElement;
+    }
   });
 }
 

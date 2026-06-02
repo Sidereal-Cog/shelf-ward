@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
 import type { BlockedAuthor, StorageData } from './types';
-import { injectButtons, injectButtonsOnDetailPage, injectStyles, refreshUI, suppressCards, suppressCarouselItems, suppressDetailPageImage } from './contentUtils';
+import { injectButtons, injectButtonsOnDetailPage, injectStyles, refreshUI, suppressAboutAuthorImages, suppressCards, suppressCarouselItems, suppressDetailPageImage } from './contentUtils';
 
 function isDetailPage(): boolean {
   return /\/(dp|gp\/product)\/[A-Z0-9]+/i.test(location.pathname);
@@ -29,6 +29,7 @@ async function init(): Promise<void> {
   if (isDetailPage()) {
     injectButtonsOnDetailPage(data.blockedAuthors, (author) => void toggleBlock(author));
     suppressDetailPageImage(data.blockedAuthors);
+    suppressAboutAuthorImages(data.blockedAuthors);
     suppressCarouselItems(data.blockedAuthors);
   } else {
     injectButtons(data.blockedAuthors, (author) => void toggleBlock(author));
@@ -42,6 +43,7 @@ browser.storage.onChanged.addListener((changes, area) => {
   refreshUI(newList);
   if (isDetailPage()) {
     suppressDetailPageImage(newList);
+    suppressAboutAuthorImages(newList);
     suppressCarouselItems(newList);
   }
 });
@@ -57,6 +59,7 @@ const observer = new MutationObserver(() => {
         if (isDetailPage()) {
           injectButtonsOnDetailPage(blockedAuthors, (author) => void toggleBlock(author));
           suppressDetailPageImage(blockedAuthors);
+          suppressAboutAuthorImages(blockedAuthors);
           suppressCarouselItems(blockedAuthors);
         } else {
           injectButtons(blockedAuthors, (author) => void toggleBlock(author));
