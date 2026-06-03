@@ -117,3 +117,7 @@ StorageData { blockedAuthors: BlockedAuthor[] }
 | Change what's stored | `src/types.ts` → `BlockedAuthor` |
 | Change build output | `vite.config.ts` |
 | Change manifest permissions | `manifest-chrome.json` + `manifest-firefox.json` |
+
+## Release Process Rules
+
+During a release (`/prepare-release` or any version-bump workflow), **only perform the steps prescribed in `RELEASE.md`**. Do NOT make any additional code changes, bug fixes, or test updates without explicit user permission first — even if failing tests are discovered mid-process. Stop, report the issue, and wait for direction.

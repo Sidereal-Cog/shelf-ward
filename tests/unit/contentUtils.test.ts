@@ -22,7 +22,16 @@ function makeCard(authorId: string, authorName: string): HTMLElement {
   link.href = `https://www.amazon.com/${authorName.replace(' ', '-')}/e/${authorId}/`;
   link.textContent = authorName;
 
+  // Mirrors the real Amazon search result DOM:
+  // card > imageSlot > imageContainer[data-cy="image-container"]
+  // suppressCards targets imageContainer?.parentElement?.parentElement === card
+  const imageSlot = document.createElement('div');
+  const imageContainer = document.createElement('div');
+  imageContainer.dataset.cy = 'image-container';
+  imageSlot.appendChild(imageContainer);
+  card.appendChild(imageSlot);
   card.appendChild(link);
+
   document.body.appendChild(card);
   return card;
 }
