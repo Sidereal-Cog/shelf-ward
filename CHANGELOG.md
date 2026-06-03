@@ -2,6 +2,11 @@
 
 All notable changes to Shelf Ward will be documented in this file.
 
+## [0.1.1] - 2026-06-02
+
+### Fixed
+- `suppressCards` correctly targets the image container grandparent element on Amazon search result cards; updated tests to exercise this DOM structure
+
 ## [0.1.0] - 2026-06-02
 
 ### Added
