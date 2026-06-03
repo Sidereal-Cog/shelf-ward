@@ -1,7 +1,7 @@
 {
   "name": "shelf-ward",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode development",
@@ -9,6 +9,7 @@
     "build": "npm run build:chrome && npm run build:firefox",
     "build:chrome": "tsc -b && vite build --mode production",
     "build:firefox": "tsc -b && vite build --mode production-firefox",
+    "package": "npm run build && node scripts/zip-release.js",
     "test": "vitest",
     "test:run": "vitest run",
     "lint": "eslint ."
@@ -33,10 +34,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "archiver": "^7.0.1",
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "esbuild": "^0.28.0",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",

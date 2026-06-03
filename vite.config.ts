@@ -2,15 +2,37 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'fs';
+import { build as esbuild } from 'esbuild';
+import type { Plugin } from 'vite';
 
 export default defineConfig(({ mode }) => {
   const isFirefox = mode.includes('firefox');
   const isDev = mode.includes('development');
   const outDir = `dist/${isFirefox ? 'firefox' : 'chrome'}`;
 
+  const bundleContentScripts: Plugin = {
+    name: 'bundle-content-scripts',
+    async closeBundle() {
+      await Promise.all(
+        ['content', 'background'].map((entry) =>
+          esbuild({
+            entryPoints: [resolve(__dirname, `src/${entry}.ts`)],
+            bundle: true,
+            format: 'iife',
+            outfile: resolve(__dirname, outDir, `${entry}.js`),
+            define: { 'process.env.NODE_ENV': isDev ? '"development"' : '"production"' },
+            sourcemap: isDev ? 'inline' : false,
+            minify: !isDev,
+          })
+        )
+      );
+    },
+  };
+
   return {
     plugins: [
       react(),
+      bundleContentScripts,
       {
         name: 'copy-manifest-and-icons',
         writeBundle() {
@@ -44,15 +66,9 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           options: resolve(__dirname, 'options.html'),
-          background: resolve(__dirname, 'src/background.ts'),
-          content: resolve(__dirname, 'src/content.ts'),
         },
         output: {
-          entryFileNames: (chunk) => {
-            if (chunk.name === 'background') return 'background.js';
-            if (chunk.name === 'content') return 'content.js';
-            return 'assets/[name]-[hash].js';
-          },
+          entryFileNames: 'assets/[name]-[hash].js',
         },
       },
     },

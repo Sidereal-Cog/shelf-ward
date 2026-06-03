@@ -27,23 +27,95 @@ export const STYLES = `
     color: #4a9eff;
   }
   .sw-block-btn[data-blocked="true"] {
-    background: #1a1f3a;
-    border-color: #1a1f3a;
-    color: #ffffff;
-  }
-  .sw-block-btn[data-blocked="true"]:hover {
     background: #ef4444;
     border-color: #ef4444;
     color: #ffffff;
   }
+  .sw-block-btn[data-blocked="true"]:hover {
+    background: #1a1f3a;
+    border-color: #1a1f3a;
+    color: #ffffff;
+  }
+  .sw-block-btn-authpg-lg {
+    font-size: 13px;
+    padding: 6px 16px;
+    top: 0;
+    margin-left: 0;
+    margin-bottom: 18px;
+    order: 1;
+  }
+  .sw-author-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(239, 68, 68, 0.3);
+    pointer-events: none;
+    z-index: 250;
+  }
+  .sw-author-overlay-banner {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 20px;
+    background: rgba(239, 68, 68, 0.85);
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    pointer-events: auto;
+  }
+  .sw-author-overlay-btn {
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #ffffff;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background 150ms ease;
+  }
+  .sw-author-overlay-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
   .sw-blocked {
     opacity: 0.3 !important;
-    filter: grayscale(100%) !important;
-    transition: opacity 200ms ease, filter 200ms ease;
+    transition: opacity 200ms ease;
+    position: relative;
+  }
+  .sw-blocked::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backdrop-filter: grayscale(100%);
+    transition: backdrop-filter 200ms ease;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .sw-blocked::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      to bottom right,
+      transparent 47%,
+      #ff0000 47%,
+      #ff0000 53%,
+      transparent 53%
+    );
+    pointer-events: none;
+    z-index: 10;
   }
   .sw-blocked:hover {
     opacity: 0.5 !important;
-    filter: grayscale(60%) !important;
+  }
+  .sw-blocked:hover::before {
+    backdrop-filter: grayscale(60%);
   }
 `;
 
@@ -58,8 +130,13 @@ export function injectStyles(): void {
 // ── Author ID extraction ──────────────────────────────────────────────────────
 
 export function extractAuthorId(href: string): string | null {
-  const match = /\/e\/(B[A-Z0-9]+)/i.exec(href);
-  return match ? match[1] : null;
+  const profileMatch = /\/e\/(B[A-Z0-9]+)/i.exec(href);
+  if (profileMatch) return profileMatch[1];
+
+  const fieldAuthorMatch = /[?&]field-author=([^&#]+)/.exec(href);
+  if (fieldAuthorMatch) return `author:${decodeURIComponent(fieldAuthorMatch[1].replace(/\+/g, ' '))}`;
+
+  return null;
 }
 
 // ── Blocked ID helpers ────────────────────────────────────────────────────────
@@ -106,7 +183,7 @@ export function injectButtons(
   const cards = document.querySelectorAll('[data-component-type="s-search-result"]');
 
   cards.forEach((card) => {
-    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"]');
+    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]');
 
     authorLinks.forEach((link) => {
       if (link.dataset.swProcessed) return;
@@ -126,18 +203,187 @@ export function injectButtons(
   });
 }
 
+export function injectButtonsOnDetailPage(
+  blockedAuthors: BlockedAuthor[],
+  onToggle: (author: BlockedAuthor) => void,
+): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const authorLinks = document.querySelectorAll<HTMLAnchorElement>(
+    '#bylineInfo a[href*="/e/B"], #bylineInfo a[href*="field-author="], ' +
+      '.author a[href*="/e/B"], .author a[href*="field-author="], ' +
+      '#moreAboutTheAuthorCard_feature_div a[href*="/e/B"], ' +
+      '#moreAboutTheAuthorCard_feature_div a[href*="field-author="]',
+  );
+
+  authorLinks.forEach((link) => {
+    if (link.dataset.swProcessed) return;
+    link.dataset.swProcessed = 'true';
+
+    const authorId = extractAuthorId(link.href);
+    if (!authorId) return;
+
+    const author: BlockedAuthor = { id: authorId, name: link.innerText.trim() };
+    const btn = createBlockButton(author, blockedIds.has(authorId), onToggle);
+    link.insertAdjacentElement('afterend', btn);
+  });
+}
+
 export function suppressCards(blockedAuthors: BlockedAuthor[]): void {
   const blockedIds = getBlockedIds(blockedAuthors);
   const cards = document.querySelectorAll('[data-component-type="s-search-result"]');
 
   cards.forEach((card) => {
-    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"]');
+    const authorLinks = card.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]');
     const isBlocked = Array.from(authorLinks).some((link) => {
       const id = extractAuthorId(link.href);
       return id !== null && blockedIds.has(id);
     });
-    card.classList.toggle('sw-blocked', isBlocked);
+    (card as HTMLElement).classList.toggle('sw-blocked', isBlocked);
   });
+}
+
+export function suppressCarouselItems(blockedAuthors: BlockedAuthor[]): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const processed = new Set<HTMLElement>();
+
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]').forEach((link) => {
+    if (link.closest('#bylineInfo, .author, #moreAboutTheAuthorCard_feature_div')) return;
+
+    const item = link.closest<HTMLElement>('li');
+    if (!item || processed.has(item)) return;
+    processed.add(item);
+
+    const allLinks = item.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]');
+    const isBlocked = Array.from(allLinks).some((l) => {
+      const id = extractAuthorId(l.href);
+      return id !== null && blockedIds.has(id);
+    });
+    item.classList.toggle('sw-blocked', isBlocked);
+  });
+}
+
+export function suppressAboutAuthorImages(blockedAuthors: BlockedAuthor[]): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const section = document.getElementById('moreAboutTheAuthorCard_feature_div');
+  if (!section) return;
+
+  section.querySelectorAll<HTMLAnchorElement>('a[href*="/e/B"], a[href*="field-author="]').forEach((link) => {
+    const authorId = extractAuthorId(link.href);
+    if (!authorId) return;
+    const isBlocked = blockedIds.has(authorId);
+
+    let ancestor: Element | null = link.parentElement;
+    while (ancestor && ancestor !== section) {
+      const img = ancestor.querySelector('img');
+      if (img) {
+        const target = img.parentElement?.parentElement ?? img.parentElement ?? ancestor;
+        target.classList.toggle('sw-blocked', isBlocked);
+        return;
+      }
+      ancestor = ancestor.parentElement;
+    }
+  });
+}
+
+export function suppressDetailPageImage(blockedAuthors: BlockedAuthor[]): void {
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const authorLinks = document.querySelectorAll<HTMLAnchorElement>(
+    '#bylineInfo a[href*="/e/B"], #bylineInfo a[href*="field-author="], .author a[href*="/e/B"], .author a[href*="field-author="]',
+  );
+  const isBlocked = Array.from(authorLinks).some((link) => {
+    const id = extractAuthorId(link.href);
+    return id !== null && blockedIds.has(id);
+  });
+  const image = document.getElementById('imgTagWrapperId') ?? document.getElementById('landingImage');
+  if (image) image.classList.toggle('sw-blocked', isBlocked);
+}
+
+export function injectButtonOnAuthorStorePage(
+  blockedAuthors: BlockedAuthor[],
+  onToggle: (author: BlockedAuthor) => void,
+): void {
+  const match = /\/stores\/[^/]+\/author\/([A-Z0-9]+)/i.exec(location.pathname);
+  if (!match) return;
+
+  const authorId = match[1];
+  if (document.querySelector(`.sw-block-btn[data-author-id="${authorId}"]`)) return;
+
+  const nameEl = document.querySelector<HTMLElement>('h1');
+  const authorName = nameEl?.innerText.trim() ?? document.title.split(/[|\-–]/)[0].trim();
+
+  const author: BlockedAuthor = { id: authorId, name: authorName };
+  const blockedIds = getBlockedIds(blockedAuthors);
+  const btn = createBlockButton(author, blockedIds.has(authorId), onToggle);
+  btn.classList.add('sw-block-btn-authpg-lg');
+
+  const followContainer = document.querySelector<HTMLElement>('[class*="_author-header-card_style_follow"]');
+  if (followContainer) {
+    followContainer.insertAdjacentElement('afterend', btn);
+  }
+}
+
+export function suppressAuthorStoreImages(blockedAuthors: BlockedAuthor[]): void {
+  const match = /\/stores\/[^/]+\/author\/([A-Z0-9]+)/i.exec(location.pathname);
+  if (!match) return;
+
+  const isBlocked = getBlockedIds(blockedAuthors).has(match[1]);
+
+  const asImg = document.querySelector<HTMLElement>('img[class*="_author-header-card_style_authorImage"]')
+  const target = asImg?.closest<HTMLElement>('[class*="_author-header-card_style_authorImageSection"]')
+  if(target) {
+    target.classList.toggle('sw-blocked', isBlocked);
+  }
+};
+
+export function injectAuthorStoreOverlay(
+  blockedAuthors: BlockedAuthor[],
+  onToggle: (author: BlockedAuthor) => void,
+): void {
+  const match = /\/stores\/[^/]+\/author\/([A-Z0-9]+)/i.exec(location.pathname);
+  if (!match) return;
+
+  const authorId = match[1];
+  const nameEl = document.querySelector<HTMLElement>('h1');
+  const authorName = nameEl?.innerText.trim() ?? document.title.split(/[|\-–]/)[0].trim();
+  const author: BlockedAuthor = { id: authorId, name: authorName };
+  const isBlocked = getBlockedIds(blockedAuthors).has(authorId);
+
+  if (!isBlocked) {
+    document.getElementById('sw-author-overlay')?.remove();
+    return;
+  }
+
+  const storesPage = document.querySelector<HTMLElement>('div.stores-page');
+  if (!storesPage || document.getElementById('sw-author-overlay')) return;
+
+  if (getComputedStyle(storesPage).position === 'static') {
+    storesPage.style.position = 'relative';
+  }
+
+  const banner = document.createElement('div');
+  banner.className = 'sw-author-overlay-banner';
+
+  const label = document.createElement('span');
+  label.textContent = 'This author is blocked.';
+
+  const unblockBtn = document.createElement('button');
+  unblockBtn.className = 'sw-author-overlay-btn';
+  unblockBtn.textContent = 'Unblock';
+  unblockBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onToggle(author);
+  });
+
+  banner.appendChild(label);
+  banner.appendChild(unblockBtn);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'sw-author-overlay';
+  overlay.className = 'sw-author-overlay';
+  overlay.appendChild(banner);
+
+  storesPage.appendChild(overlay);
 }
 
 export function refreshUI(blockedAuthors: BlockedAuthor[]): void {

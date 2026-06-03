@@ -31,7 +31,7 @@ export function Options() {
       {/* Header */}
       <header className="bg-sc-navy text-white px-6 py-4 flex items-center gap-3 shadow-md">
         <img
-          src="assets/icon-32.png"
+          src="assets/icon-32-noback.png"
           alt="Shelf Ward"
           className="w-7 h-7 brightness-0 invert"
         />
