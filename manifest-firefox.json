@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Shelf Ward",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Block authors on Amazon and gray out their search results.",
   "permissions": ["storage"],
   "host_permissions": [
