@@ -59,10 +59,12 @@ npm run test:run   # single run
 1. Go to `chrome://extensions`
 2. Enable **Developer mode**
 3. Click **Load unpacked** → select `dist/chrome/`
+4. After a rebuild, click the reload icon on the extension card in `chrome://extensions`
 
 **Firefox:**
 1. Go to `about:debugging#/runtime/this-firefox`
 2. Click **Load Temporary Add-on** → select `dist/firefox/manifest.json`
+3. After a rebuild, click **Reload** in `about:debugging`
 
 ## Project structure
 

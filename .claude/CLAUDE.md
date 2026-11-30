@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon. Blocked search results are visually suppressed. On book detail pages (`/dp/` and `/gp/product/`), block buttons appear in the byline and in the "About the Author" section (`#moreAboutTheAuthorCard_feature_div`), the cover image is grayed out, and books by blocked authors in recommendation carousels (e.g. "Customers who viewed this item also viewed") are also grayed out. Author identity is stored as `{ id, name }` where `id` is either the Amazon author page ID (`B[A-Z0-9]+`) or a name-based key (`author:Name`) for co-authors without a profile page.
+Shelf Ward is a Manifest V3 browser extension (Chrome + Firefox) that lets users block authors on Amazon. Blocked search results are visually suppressed. On book detail pages (`/dp/` and `/gp/product/`), block buttons appear in the byline and in the "About the Author" section (`#moreAboutTheAuthorCard_feature_div`), the cover image and About the Author photos are grayed out, and books by blocked authors in recommendation carousels (e.g. "Customers who viewed this item also viewed") are also grayed out. On author store pages (`/stores/<name>/author/<id>`), a large block button appears by the Follow button; when the author is blocked, their photo is grayed out and a red overlay with an Unblock banner covers the page. A failed save shows a toast on Amazon pages and an inline error on the options page. Author identity is stored as `{ id, name }` where `id` is either the Amazon author page ID (`B[A-Z0-9]+`) or a name-based key (`author:Name`) for co-authors without a profile page.
 
 ## Tech Stack
 
@@ -46,15 +46,6 @@ src/
    }
    ```
 
-## SC Brand
-
-- Navy `#1a1f3a` — headers, primary UI
-- Stellar Blue `#4a9eff` — interactive elements, accents
-- Silver `#c0c8d8` — borders, secondary text
-- Error `#ef4444` — destructive actions
-
-See `.claude/BRAND_GUIDELINES.md` for full reference.
-
 ## Build & Dev Commands
 
 ```bash
@@ -63,6 +54,7 @@ npm run dev:firefox      # Firefox watch mode
 npm run build            # Both Chrome + Firefox (production)
 npm run build:chrome     # Chrome only → dist/chrome/
 npm run build:firefox    # Firefox only → dist/firefox/
+npm run package          # Build both and zip to releases/
 npm run test             # Vitest watch mode
 npm run test:run         # Single run
 npm run lint             # ESLint
@@ -87,20 +79,30 @@ StorageData { blockedAuthors: BlockedAuthor[] }
 
 | Function | Signature | Purpose |
 |----------|-----------|---------|
-| `injectStyles` | `() → void` | Injects `.sw-block-btn` / `.sw-blocked` CSS into the page (idempotent) |
+| `injectStyles` | `() → void` | Injects the `STYLES` CSS into the page (idempotent) |
 | `extractAuthorId` | `(href: string) → string \| null` | Parses `/e/BASIN` → `"BASIN"` or `field-author=X` → `"author:X"` from a URL |
 | `getBlockedIds` | `(authors: BlockedAuthor[]) → Set<string>` | Returns a Set of blocked author IDs for fast lookup |
+| `exceedsSyncItemQuota` | `(authors: BlockedAuthor[]) → boolean` | Whether the list is over the 8,192-byte sync item limit |
+| `getSaveErrorMessage` | `(author, attempted: BlockedAuthor[] \| null) → string` | Message for a failed save; says the list is full when `attempted` is over quota |
+| `showToast` | `(message: string) → void` | Shows a `role="alert"` toast for 6 seconds, replacing any existing one |
 | `createBlockButton` | `(author, isBlocked, onToggle) → HTMLButtonElement` | Creates a styled Block/Blocked/Unblock button |
 | `injectButtons` | `(blocked, onToggle) → void` | Inserts block buttons on search result cards (`[data-component-type="s-search-result"]`) |
 | `injectButtonsOnDetailPage` | `(blocked, onToggle) → void` | Inserts block buttons in `#bylineInfo`, `.author`, and `#moreAboutTheAuthorCard_feature_div` |
-| `suppressCards` | `(blocked) → void` | Toggles `.sw-blocked` on search result cards |
+| `suppressCards` | `(blocked) → void` | Toggles `.sw-blocked` on the grandparent of `[data-cy="image-container"]` in each search result card |
 | `suppressCarouselItems` | `(blocked) → void` | Toggles `.sw-blocked` on carousel `<li>` items outside the main product area |
-| `suppressDetailPageImage` | `(blocked) → void` | Toggles `.sw-blocked` on `#imgTagWrapperId` / `#landingImage` |
+| `suppressAboutAuthorImages` | `(blocked) → void` | Toggles `.sw-blocked` around author photos in `#moreAboutTheAuthorCard_feature_div` |
+| `suppressDetailPageImage` | `(blocked) → void` | Toggles `.sw-blocked` on `#imgTagWrapperId`, falling back to `#landingImage` |
+| `injectButtonOnAuthorStorePage` | `(blocked, onToggle) → void` | Inserts a large block button after the Follow container on author store pages |
+| `suppressAuthorStoreImages` | `(blocked) → void` | Toggles `.sw-blocked` on the author photo section of author store pages |
+| `injectAuthorStoreOverlay` | `(blocked, onToggle) → void` | Adds or removes the blocked overlay and Unblock banner on `div.stores-page` |
 | `refreshUI` | `(blocked) → void` | Re-syncs all button states and re-runs `suppressCards` (called on storage change) |
 
 **CSS classes injected into the page:**
 - `.sw-block-btn` — the inline block/unblock button; `data-blocked="true"` when active
-- `.sw-blocked` — applied to suppressed elements; `opacity: 0.3`, `filter: grayscale(100%)`
+- `.sw-block-btn-authpg-lg` — larger button variant for author store pages
+- `.sw-blocked` — applied to suppressed elements; `opacity: 0.3`, grayscale via `::before` `backdrop-filter`, red diagonal line via `::after`
+- `.sw-author-overlay` (with `-banner` and `-btn`) — red overlay and Unblock banner on blocked author store pages
+- `.sw-toast` — save error message at the bottom of the page
 
 ## Key Files for Common Tasks
 
@@ -110,6 +112,9 @@ StorageData { blockedAuthors: BlockedAuthor[] }
 | Change search result buttons | `src/contentUtils.ts` — `injectButtons()` |
 | Change detail page buttons | `src/contentUtils.ts` — `injectButtonsOnDetailPage()` |
 | Change detail page image suppression | `src/contentUtils.ts` — `suppressDetailPageImage()` |
+| Change About the Author image suppression | `src/contentUtils.ts` — `suppressAboutAuthorImages()` |
+| Change author store pages | `src/contentUtils.ts` — `injectButtonOnAuthorStorePage()`, `suppressAuthorStoreImages()`, `injectAuthorStoreOverlay()` |
+| Change save error messages or toasts | `src/contentUtils.ts` — `getSaveErrorMessage()`, `showToast()`; called from `toggleBlock()` in `src/content.ts` |
 | Change carousel suppression | `src/contentUtils.ts` — `suppressCarouselItems()` |
 | Change button appearance | `src/contentUtils.ts` — `STYLES` constant |
 | Change suppression style | `src/contentUtils.ts` — `.sw-blocked` in `STYLES` |
@@ -122,4 +127,4 @@ StorageData { blockedAuthors: BlockedAuthor[] }
 
 **Do NOT create a release unless the user explicitly asks for one.**
 
-During a release (`/prepare-release` or any version-bump workflow), **only perform the steps prescribed in `RELEASE.md`**. Do NOT make any additional code changes, bug fixes, or test updates without explicit user permission first — even if failing tests are discovered mid-process. Stop, report the issue, and wait for direction.
+During a release (`/cog:prepare-release` or any version-bump workflow), **only perform the steps prescribed by the `cog:browser-extension-release` skill and `.claude/RELEASE.md`**. Do NOT make any additional code changes, bug fixes, or test updates without explicit user permission first — even if failing tests are discovered mid-process. Stop, report the issue, and wait for direction.
