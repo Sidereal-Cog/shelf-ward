@@ -117,6 +117,27 @@ export const STYLES = `
   .sw-blocked:hover::before {
     backdrop-filter: grayscale(60%);
   }
+  .sw-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 12px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: #ffffff;
+    background: #1a1f3a;
+    border-left: 4px solid #ef4444;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    overflow-wrap: anywhere;
+    z-index: 2147483647;
+  }
 `;
 
 export function injectStyles(): void {
@@ -143,6 +164,41 @@ export function extractAuthorId(href: string): string | null {
 
 export function getBlockedIds(blockedAuthors: BlockedAuthor[]): Set<string> {
   return new Set(blockedAuthors.map((a) => a.id));
+}
+
+// ── Save errors ───────────────────────────────────────────────────────────────
+
+const SYNC_ITEM_QUOTA_BYTES = 8192;
+const TOAST_DURATION_MS = 6000;
+
+// Measured by size because Chrome and Firefox word their quota errors differently.
+export function exceedsSyncItemQuota(authors: BlockedAuthor[]): boolean {
+  const item = `blockedAuthors${JSON.stringify(authors)}`;
+  return new TextEncoder().encode(item).length > SYNC_ITEM_QUOTA_BYTES;
+}
+
+export function getSaveErrorMessage(author: BlockedAuthor, attempted: BlockedAuthor[] | null): string {
+  const name = author.name || 'this author';
+  if (attempted && exceedsSyncItemQuota(attempted)) {
+    return `Couldn't block ${name}: your block list is full. Click the Shelf Ward icon to unblock some authors.`;
+  }
+  return `Couldn't save your change for ${name}. Please try again in a minute.`;
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function showToast(message: string): void {
+  document.getElementById('sw-toast')?.remove();
+  if (toastTimer) clearTimeout(toastTimer);
+
+  const toast = document.createElement('div');
+  toast.id = 'sw-toast';
+  toast.className = 'sw-toast';
+  toast.setAttribute('role', 'alert');
+  toast.textContent = message;
+  document.body.appendChild(toast);
+
+  toastTimer = setTimeout(() => toast.remove(), TOAST_DURATION_MS);
 }
 
 // ── Block button ──────────────────────────────────────────────────────────────

@@ -89,4 +89,4 @@ Sidereal Cog brand assets, including the Sidereal Cog and Shelf Ward names, logo
 
 ---
 
-A [Sidereal Cog](https://sidereal-cog.com) project.
+A [Sidereal Cog](https://siderealcog.com) project.

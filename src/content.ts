@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
 import type { BlockedAuthor, StorageData } from './types';
-import { injectButtons, injectButtonsOnDetailPage, injectButtonOnAuthorStorePage, injectAuthorStoreOverlay, injectStyles, refreshUI, suppressAboutAuthorImages, suppressAuthorStoreImages, suppressCards, suppressCarouselItems, suppressDetailPageImage } from './contentUtils';
+import { getSaveErrorMessage, injectButtons, injectButtonsOnDetailPage, injectButtonOnAuthorStorePage, injectAuthorStoreOverlay, injectStyles, refreshUI, showToast, suppressAboutAuthorImages, suppressAuthorStoreImages, suppressCards, suppressCarouselItems, suppressDetailPageImage } from './contentUtils';
 
 function isDetailPage(): boolean {
   return /\/(dp|gp\/product)\/[A-Z0-9]+/i.test(location.pathname);
@@ -10,19 +10,31 @@ function isAuthorStorePage(): boolean {
   return /\/stores\/[^/]+\/author\/[A-Z0-9]+/i.test(location.pathname);
 }
 
+function isContextValid(): boolean {
+  try {
+    return Boolean(browser.runtime?.id);
+  } catch {
+    return false;
+  }
+}
+
 async function toggleBlock(author: BlockedAuthor): Promise<void> {
+  let updated: BlockedAuthor[] | null = null;
   try {
     const data = ((await browser.storage.sync.get({ blockedAuthors: [] })) as unknown) as StorageData;
     const current = data.blockedAuthors;
     const isBlocked = current.some((a) => a.id === author.id);
 
-    const updated: BlockedAuthor[] = isBlocked
+    updated = isBlocked
       ? current.filter((a) => a.id !== author.id)
       : [...current, author];
 
     await browser.storage.sync.set({ blockedAuthors: updated });
-  } catch {
+  } catch (error) {
     // Extension was reloaded; ignore stale button clicks.
+    if (!isContextValid()) return;
+    console.error('Shelf Ward: failed to save blocked authors', error);
+    showToast(getSaveErrorMessage(author, updated));
   }
 }
 

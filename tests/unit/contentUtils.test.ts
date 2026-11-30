@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  exceedsSyncItemQuota,
   extractAuthorId,
+  getSaveErrorMessage,
   injectButtons,
   injectButtonsOnDetailPage,
   refreshUI,
+  showToast,
   suppressCards,
   suppressCarouselItems,
   suppressDetailPageImage,
@@ -43,6 +46,101 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = '';
   vi.clearAllMocks();
+});
+
+// ── Save errors ───────────────────────────────────────────────────────────────
+
+// Bytes used by the storage key plus a one-author list with an empty name.
+const QUOTA_OVERHEAD = `blockedAuthors${JSON.stringify([{ id: 'B001AAAA00', name: '' }])}`.length;
+
+function makeListOfSize(bytes: number): BlockedAuthor[] {
+  return [{ id: 'B001AAAA00', name: 'x'.repeat(bytes - QUOTA_OVERHEAD) }];
+}
+
+describe('exceedsSyncItemQuota', () => {
+  it('returns false for a small list', () => {
+    expect(exceedsSyncItemQuota([AUTHOR_A, AUTHOR_B])).toBe(false);
+  });
+
+  it('allows exactly 8192 bytes', () => {
+    expect(exceedsSyncItemQuota(makeListOfSize(8192))).toBe(false);
+  });
+
+  it('rejects 8193 bytes', () => {
+    expect(exceedsSyncItemQuota(makeListOfSize(8193))).toBe(true);
+  });
+
+  it('counts UTF-8 bytes rather than characters', () => {
+    const authors = [{ id: 'B001AAAA00', name: '村'.repeat(3000) }];
+    expect(JSON.stringify(authors).length).toBeLessThan(8192);
+    expect(exceedsSyncItemQuota(authors)).toBe(true);
+  });
+});
+
+describe('getSaveErrorMessage', () => {
+  it('says the list is full when the attempted list is over quota', () => {
+    const message = getSaveErrorMessage(AUTHOR_A, makeListOfSize(8193));
+    expect(message).toContain("Couldn't block Alice Author");
+    expect(message).toContain('block list is full');
+  });
+
+  it('gives a generic message when the attempted list fits', () => {
+    const message = getSaveErrorMessage(AUTHOR_A, [AUTHOR_A]);
+    expect(message).toContain("Couldn't save your change for Alice Author");
+    expect(message).not.toContain('full');
+  });
+
+  it('gives a generic message when the list could not be read', () => {
+    expect(getSaveErrorMessage(AUTHOR_A, null)).toContain("Couldn't save your change for Alice Author");
+  });
+
+  it('falls back to "this author" when the name is empty', () => {
+    expect(getSaveErrorMessage({ id: 'B001AAAA00', name: '' }, null)).toContain('this author');
+  });
+});
+
+describe('showToast', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
+  });
+
+  it('shows the message as an alert', () => {
+    showToast('Something failed');
+    const toast = document.getElementById('sw-toast');
+    expect(toast).toHaveAttribute('role', 'alert');
+    expect(toast).toHaveTextContent('Something failed');
+  });
+
+  it('does not parse markup in the message', () => {
+    showToast('<img src="x"> failed');
+    const toast = document.getElementById('sw-toast');
+    expect(toast?.querySelector('img')).toBeNull();
+    expect(toast?.textContent).toBe('<img src="x"> failed');
+  });
+
+  it('is removed after 6 seconds', () => {
+    showToast('Something failed');
+    vi.advanceTimersByTime(5999);
+    expect(document.getElementById('sw-toast')).not.toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(document.getElementById('sw-toast')).toBeNull();
+  });
+
+  it('replaces an existing toast and restarts its timer', () => {
+    showToast('First');
+    vi.advanceTimersByTime(4000);
+    showToast('Second');
+    expect(document.querySelectorAll('.sw-toast')).toHaveLength(1);
+    vi.advanceTimersByTime(4000);
+    expect(document.getElementById('sw-toast')).toHaveTextContent('Second');
+    vi.advanceTimersByTime(2000);
+    expect(document.getElementById('sw-toast')).toBeNull();
+  });
 });
 
 // ── extractAuthorId ───────────────────────────────────────────────────────────
