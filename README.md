@@ -81,6 +81,12 @@ tests/
   unit/              Unit tests for content script utilities
 ```
 
+## License
+
+The source code is licensed under the [MIT License](LICENSE).
+
+Sidereal Cog brand assets, including the Sidereal Cog and Shelf Ward names, logos, and icons, are not covered by the MIT License. See [NOTICE](NOTICE).
+
 ---
 
 A [Sidereal Cog](https://sidereal-cog.com) project.

@@ -50,7 +50,11 @@ npm run lint
 Update version numbers in:
 - `manifest-chrome.json` - Chrome extension version (e.g., `"version": "1.1.0"`)
 - `manifest-firefox.json` - Firefox extension version (e.g., `"version": "1.1.0"`)
-- `package.json` - npm package version (e.g., `"version": "1.1.0"`)
+- `package.json` and `package-lock.json` - npm package version, updated together by:
+  ```bash
+  # Updates both files without creating a commit or tag
+  npm version 1.1.0 --no-git-tag-version
+  ```
 
 Update `CHANGELOG.md`:
 - Add a new section for the version
@@ -73,7 +77,7 @@ Example CHANGELOG entry:
 
 ```bash
 # Commit version and changelog updates
-git add manifest-chrome.json manifest-firefox.json package.json CHANGELOG.md
+git add manifest-chrome.json manifest-firefox.json package.json package-lock.json CHANGELOG.md
 git commit -m "chore: prepare v1.1.0 release"
 
 # Push to development
@@ -142,7 +146,7 @@ If this is your first Firefox submission:
    - Summary and description
    - Categories: Productivity, Tools
    - Privacy policy URL (if collecting data)
-   - License: All Rights Reserved (proprietary)
+   - License: MIT License (source code only; brand assets excluded, see NOTICE)
 6. Upload screenshots and icons
 7. Submit for review
 
@@ -287,7 +291,9 @@ git checkout main
 git checkout -b hotfix/v1.0.1
 
 # Make the fix and update version
-# Update manifest-chrome.json, manifest-firefox.json, package.json, CHANGELOG.md
+# Update manifest-chrome.json, manifest-firefox.json, package.json, package-lock.json, CHANGELOG.md
+# npm version updates package.json and package-lock.json; edit the others by hand
+npm version 1.0.1 --no-git-tag-version
 git commit -m "fix: critical bug description"
 
 # Merge to main
@@ -320,7 +326,7 @@ Before creating a release, ensure:
 - [ ] Extension loads and works in Chrome
 - [ ] Extension loads and works in Firefox
 - [ ] All features work identically in both browsers
-- [ ] Version numbers updated in manifest-chrome.json, manifest-firefox.json, and package.json
+- [ ] Version numbers updated in manifest-chrome.json, manifest-firefox.json, package.json, and package-lock.json
 - [ ] CHANGELOG.md updated with all changes
 - [ ] All changes committed to development branch
 

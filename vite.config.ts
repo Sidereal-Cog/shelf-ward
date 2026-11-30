@@ -43,6 +43,8 @@ export default defineConfig(({ mode }) => {
           }
 
           copyFileSync(manifestSrc, `${outDir}/manifest.json`);
+          copyFileSync('LICENSE', `${outDir}/LICENSE`);
+          copyFileSync('NOTICE', `${outDir}/NOTICE`);
 
           const iconsDir = 'public/assets';
           const iconsOutDir = `${outDir}/assets`;
