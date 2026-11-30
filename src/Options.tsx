@@ -5,6 +5,8 @@ import type { BlockedAuthor, StorageData } from './types';
 
 export function Options() {
   const [authors, setAuthors] = useState<BlockedAuthor[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     void browser.storage.sync
@@ -20,10 +22,18 @@ export function Options() {
     return () => browser.storage.onChanged.removeListener(listener);
   }, []);
 
-  function removeAuthor(id: string) {
-    const updated = authors.filter((a) => a.id !== id);
-    void browser.storage.sync.set({ blockedAuthors: updated });
-    setAuthors(updated);
+  async function removeAuthor({ id, name }: BlockedAuthor): Promise<void> {
+    setIsSaving(true);
+    setError(null);
+    try {
+      await browser.storage.sync.set({ blockedAuthors: authors.filter((a) => a.id !== id) });
+      setAuthors((current) => current.filter((a) => a.id !== id));
+    } catch (err) {
+      console.error('Shelf Ward: failed to save blocked authors', err);
+      setError(`Couldn't unblock ${name || 'this author'}. Please try again in a minute.`);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -48,6 +58,15 @@ export function Options() {
             Results from these authors are hidden on Amazon search pages.
           </p>
 
+          {error && (
+            <p
+              role="alert"
+              className="text-sm text-sc-text-primary bg-sc-error/10 border border-sc-error rounded-md px-4 py-3 mb-4"
+            >
+              {error}
+            </p>
+          )}
+
           {authors.length === 0 ? (
             <div className="text-center py-12 text-sc-text-secondary">
               <p className="text-sm">No blocked authors yet.</p>
@@ -66,9 +85,10 @@ export function Options() {
                     {author.name}
                   </span>
                   <button
-                    onClick={() => removeAuthor(author.id)}
+                    onClick={() => void removeAuthor(author)}
+                    disabled={isSaving}
                     aria-label={`Unblock ${author.name}`}
-                    className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-sc-text-secondary hover:bg-sc-error/10 hover:text-sc-error transition-colors cursor-pointer border-0 bg-transparent"
+                    className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-sc-text-secondary hover:bg-sc-error/10 hover:text-sc-error transition-colors cursor-pointer disabled:cursor-wait border-0 bg-transparent"
                   >
                     <X size={14} />
                   </button>

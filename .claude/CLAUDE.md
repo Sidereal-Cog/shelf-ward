@@ -120,4 +120,6 @@ StorageData { blockedAuthors: BlockedAuthor[] }
 
 ## Release Process Rules
 
+**Do NOT create a release unless the user explicitly asks for one.**
+
 During a release (`/prepare-release` or any version-bump workflow), **only perform the steps prescribed in `RELEASE.md`**. Do NOT make any additional code changes, bug fixes, or test updates without explicit user permission first — even if failing tests are discovered mid-process. Stop, report the issue, and wait for direction.
