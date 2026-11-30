@@ -5,16 +5,16 @@ import type { BlockedAuthor } from './types';
 export const STYLES = `
   .sw-block-btn {
     display: inline-block;
-    margin-left: 6px;
-    padding: 2px 8px;
+    margin-left: 8px;
+    padding: 4px 8px;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     line-height: 1.4;
-    color: #6a7489;
-    background: transparent;
-    border: 1px solid #c0c8d8;
-    border-radius: 9999px;
+    color: #166aca;
+    background: #ffffff;
+    border: 1px solid #166aca;
+    border-radius: 6px;
     cursor: pointer;
     vertical-align: middle;
     white-space: nowrap;
@@ -23,25 +23,29 @@ export const STYLES = `
     top: -1px;
   }
   .sw-block-btn:hover {
-    border-color: #4a9eff;
-    color: #4a9eff;
+    background: #ecf3fb;
   }
   .sw-block-btn[data-blocked="true"] {
-    background: #ef4444;
-    border-color: #ef4444;
+    background: #b91c1c;
+    border-color: #b91c1c;
     color: #ffffff;
   }
   .sw-block-btn[data-blocked="true"]:hover {
-    background: #1a1f3a;
-    border-color: #1a1f3a;
-    color: #ffffff;
+    background: #ecf3fb;
+    border-color: #166aca;
+    color: #166aca;
+  }
+  .sw-block-btn:focus-visible,
+  .sw-author-overlay-btn:focus-visible {
+    outline: 2px solid #166aca;
+    outline-offset: 2px;
   }
   .sw-block-btn-authpg-lg {
-    font-size: 13px;
-    padding: 6px 16px;
+    font-size: 14px;
+    padding: 8px 16px;
     top: 0;
     margin-left: 0;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     order: 1;
   }
   .sw-author-overlay {
@@ -57,27 +61,28 @@ export const STYLES = `
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 20px;
-    background: rgba(239, 68, 68, 0.85);
-    color: #ffffff;
+    padding: 8px 16px;
+    background: #fef0f0;
+    border: 1px solid #b91c1c;
+    color: #b91c1c;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 14px;
     font-weight: 500;
     pointer-events: auto;
   }
   .sw-author-overlay-btn {
-    padding: 4px 14px;
+    padding: 4px 16px;
     font-size: 12px;
     font-weight: 500;
-    color: #ffffff;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    border-radius: 9999px;
+    color: #166aca;
+    background: #ffffff;
+    border: 1px solid #166aca;
+    border-radius: 6px;
     cursor: pointer;
     transition: background 150ms ease;
   }
   .sw-author-overlay-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: #ecf3fb;
   }
   .sw-blocked {
     opacity: 0.3 !important;
@@ -104,8 +109,8 @@ export const STYLES = `
     background: linear-gradient(
       to bottom right,
       transparent 47%,
-      #ff0000 47%,
-      #ff0000 53%,
+      #ef4444 47%,
+      #ef4444 53%,
       transparent 53%
     );
     pointer-events: none;
@@ -130,11 +135,11 @@ export const STYLES = `
     font-size: 14px;
     font-weight: 500;
     line-height: 1.4;
-    color: #ffffff;
+    color: #c0c8d8;
     background: #1a1f3a;
-    border-left: 4px solid #ef4444;
+    border-left: 4px solid #f87171;
     border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 10px 25px rgba(26, 31, 58, 0.20);
     overflow-wrap: anywhere;
     z-index: 2147483647;
   }

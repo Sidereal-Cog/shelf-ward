@@ -17,6 +17,6 @@ All notable changes to Shelf Ward will be documented in this file.
 - Carousel suppression — books by blocked authors in "Customers who viewed…" carousels are grayed out
 - Block button on Amazon author store pages (`/stores/.../author/...`) with full-page overlay when blocked
 - Red overlay banner on blocked author store pages with one-click Unblock action
-- Options page to manage the blocked authors list (add, remove, search)
+- Options page to manage the blocked authors list (view and remove)
 - Chrome and Firefox support via webextension-polyfill and separate manifests
 - Release tooling: `npm run package` produces `releases/shelf-ward-chrome-<version>.zip` and `releases/shelf-ward-firefox-<version>.zip`

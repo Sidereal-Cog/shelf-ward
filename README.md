@@ -8,7 +8,9 @@ On Amazon search results pages, each author link gets a **Block** button. Click 
 
 On book detail pages, Block buttons appear next to the author's name in the byline and in the "About the Author" section. The book cover image is also grayed out when the author is blocked. Books by blocked authors in recommendation carousels (e.g. "Customers who viewed this item also viewed") are grayed out as well.
 
-Blocked authors are stored in `browser.storage.sync` so the list persists across sessions and devices.
+On author store pages, a large Block button appears by the Follow button. When the author is blocked, their photo is grayed out and a red overlay with an **Unblock** banner covers the page.
+
+Blocked authors are stored in `browser.storage.sync` so the list persists across sessions and devices. If a change can't be saved, a message explains what to do.
 
 Click the toolbar icon to open the options page and manage your blocked list.
 

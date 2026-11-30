@@ -39,13 +39,11 @@ export function Options() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Header */}
-      <header className="bg-sc-navy text-white px-6 py-4 flex items-center gap-3 shadow-md">
-        <img
-          src="assets/icon-32-noback.png"
-          alt="Shelf Ward"
-          className="w-7 h-7 brightness-0 invert"
-        />
-        <h1 className="text-lg font-semibold tracking-wide m-0">Shelf Ward</h1>
+      <header className="bg-sc-navy px-6 py-4 flex items-center gap-3 shadow-md">
+        <span className="bg-sc-white rounded-md p-1">
+          <img src="assets/icon-32-noback.png" alt="" className="block w-8 h-8" />
+        </span>
+        <h1 className="text-xl font-semibold tracking-[0.01em] text-sc-silver m-0">Shelf Ward</h1>
       </header>
 
       {/* Body */}
@@ -55,13 +53,13 @@ export function Options() {
             Blocked Authors
           </h2>
           <p className="text-sm text-sc-text-secondary mb-5">
-            Results from these authors are hidden on Amazon search pages.
+            Books from these authors are grayed out on Amazon.
           </p>
 
           {error && (
             <p
               role="alert"
-              className="text-sm text-sc-text-primary bg-sc-error/10 border border-sc-error rounded-md px-4 py-3 mb-4"
+              className="text-sm text-sc-error-text bg-sc-error/8 border border-sc-error-text rounded-md px-4 py-3 mb-4"
             >
               {error}
             </p>
@@ -70,7 +68,7 @@ export function Options() {
           {authors.length === 0 ? (
             <div className="text-center py-12 text-sc-text-secondary">
               <p className="text-sm">No blocked authors yet.</p>
-              <p className="text-xs text-sc-silver mt-2">
+              <p className="text-xs text-sc-text-secondary mt-2">
                 Browse Amazon books and use the Block button next to any author's name.
               </p>
             </div>
@@ -79,7 +77,7 @@ export function Options() {
               {authors.map((author) => (
                 <li
                   key={author.id}
-                  className="flex items-center justify-between gap-3 bg-white border border-sc-silver/40 rounded-md px-4 py-3 shadow-sm hover:border-sc-blue/60 transition-colors"
+                  className="flex items-center justify-between gap-3 bg-white border border-sc-silver/40 rounded-lg px-4 py-3 shadow-sm hover:border-sc-blue/60 transition-colors"
                 >
                   <span className="text-sm font-medium text-sc-text-primary truncate">
                     {author.name}
@@ -88,9 +86,9 @@ export function Options() {
                     onClick={() => void removeAuthor(author)}
                     disabled={isSaving}
                     aria-label={`Unblock ${author.name}`}
-                    className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-sc-text-secondary hover:bg-sc-error/10 hover:text-sc-error transition-colors cursor-pointer disabled:cursor-wait border-0 bg-transparent"
+                    className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-sc-text-secondary enabled:hover:bg-sc-error-text/8 enabled:hover:text-sc-error-text transition-colors cursor-pointer disabled:cursor-not-allowed border-0 bg-transparent"
                   >
-                    <X size={14} />
+                    <X size={20} />
                   </button>
                 </li>
               ))}
@@ -101,7 +99,7 @@ export function Options() {
 
       {/* Footer */}
       <footer className="px-6 py-3 border-t border-sc-silver/30 text-right">
-        <span className="text-xs font-medium tracking-widest uppercase text-sc-silver">
+        <span className="text-xs font-medium tracking-[0.05em] uppercase text-sc-text-tertiary">
           Sidereal Cog
         </span>
       </footer>

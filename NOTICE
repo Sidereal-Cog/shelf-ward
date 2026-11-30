@@ -4,6 +4,6 @@ Copyright (c) 2026 Sidereal Cog
 The Shelf Ward source code is licensed under the MIT License. See LICENSE.
 
 Brand assets are not covered by the MIT License. The Sidereal Cog and Shelf Ward
-names, logos, and icons, including favicon.svg and the icon-*.png files, are
-Copyright (c) 2026 Sidereal Cog. All rights reserved. Replace them if you
-distribute a modified version.
+names, logos, and icons, including public/favicon.svg and
+public/assets/icon-*.png, are Copyright (c) 2026 Sidereal Cog. All rights
+reserved. Replace them if you distribute a modified version.
