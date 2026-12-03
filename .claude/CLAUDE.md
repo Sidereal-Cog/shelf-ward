@@ -36,7 +36,7 @@ src/
 2. **React** — functional components, hooks only, always clean up `useEffect` listeners
 3. **Browser APIs** — `browser.*` from `webextension-polyfill` everywhere
 4. **Tailwind** — utilities only; SC brand colors available as `text-sc-navy`, `bg-sc-blue`, etc.
-5. **No comments** unless the WHY is non-obvious
+5. **Comments** — Write code for a human reader. Give every file, exported function and React component a short JSDoc block that says what it does and why, and note any Amazon DOM selectors or page structure it relies on. Add inline comments where the reasoning isn't obvious from the code: regexes (with an example input), DOM traversal, timing and debounce values, browser quirks. Skip comments that only restate the code. When you change code, update its comments.
 6. **Extension context invalidated** — In Chrome MV3, `browser.storage` calls inside callbacks (setTimeout, MutationObserver, event listeners) can throw *synchronously* when the extension is reloaded, before any Promise is returned. A `.catch()` alone won't catch this. Always pair with an outer `try/catch` that disconnects the observer or otherwise cleans up:
    ```typescript
    try {

@@ -1,20 +1,34 @@
 #!/usr/bin/env node
 
+/**
+ * Packages the built extension for store submission.
+ *
+ * Zips `dist/chrome/` and `dist/firefox/` into
+ * `releases/shelf-ward-<browser>-<version>.zip`, using the version from
+ * package.json. Run via `npm run package`, which builds first.
+ */
 import { createWriteStream, mkdirSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import archiver from 'archiver';
 
+// ES modules don't provide __dirname, so rebuild it from the module URL.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Read version from package.json
+/** Reads the release version from package.json. */
 function getVersion() {
   const packageJsonPath = resolve(__dirname, '../package.json');
   const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
   return pkg.version;
 }
 
+/**
+ * Zips one browser's build output. Exits the process on failure so
+ * `npm run package` fails loudly instead of producing a partial release.
+ *
+ * @param {'chrome' | 'firefox'} browser
+ */
 async function createZip(browser) {
   try {
     const version = getVersion();
@@ -22,27 +36,25 @@ async function createZip(browser) {
     const outputPath = resolve(outputDir, `shelf-ward-${browser}-${version}.zip`);
     const distPath = resolve(__dirname, `../dist/${browser}`);
 
-    // Create releases directory if it doesn't exist
     mkdirSync(outputDir, { recursive: true });
 
-    // Create write stream
     const output = createWriteStream(outputPath);
     const archive = archiver('zip', {
       zlib: { level: 9 } // Maximum compression
     });
 
-    // Listen for completion
+    // 'close' fires once the zip is fully written to disk.
     output.on('close', () => {
       const sizeInMB = (archive.pointer() / 1024 / 1024).toFixed(2);
       console.log(`✓ Created: releases/shelf-ward-${browser}-${version}.zip`);
       console.log(`  Size: ${sizeInMB} MB (${archive.pointer()} bytes)`);
     });
 
-    // Listen for errors
     archive.on('error', (err) => {
       throw err;
     });
 
+    // A missing file is only a warning; anything else is a real error.
     archive.on('warning', (err) => {
       if (err.code === 'ENOENT') {
         console.warn('Warning:', err.message);
@@ -51,14 +63,13 @@ async function createZip(browser) {
       }
     });
 
-    // Pipe archive data to the file
     archive.pipe(output);
 
-    // Add the dist directory contents
+    // `false` puts the dist contents at the zip root (manifest.json at the top
+    // level), which is what both stores expect.
     console.log(`Building shelf-ward-${browser}-${version}.zip...`);
     archive.directory(distPath, false);
 
-    // Finalize the archive
     await archive.finalize();
   } catch (error) {
     console.error(`Error creating ${browser} release package:`, error.message);
@@ -66,6 +77,7 @@ async function createZip(browser) {
   }
 }
 
+/** Builds both zips, one after the other. */
 async function createAllZips() {
   console.log('Creating release packages for all browsers...\n');
   await createZip('chrome');

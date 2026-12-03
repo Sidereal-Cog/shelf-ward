@@ -1,3 +1,14 @@
+/**
+ * Build config for the extension.
+ *
+ * One config builds either browser, picked by `--mode` (`production`,
+ * `production-firefox`, `development`, `development-firefox`; see the
+ * scripts in package.json):
+ * - Vite/Rollup builds the React options page (`options.html`).
+ * - A custom plugin bundles `content.ts` and `background.ts` with esbuild.
+ * - Another plugin copies the right manifest, license files and icons into
+ *   `dist/<browser>/`.
+ */
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
@@ -10,6 +21,10 @@ export default defineConfig(({ mode }) => {
   const isDev = mode.includes('development');
   const outDir = `dist/${isFirefox ? 'firefox' : 'chrome'}`;
 
+  // Content scripts can't be ES modules and must be one self-contained file,
+  // so they're bundled by esbuild as IIFEs instead of going through Rollup
+  // (which would split shared code into chunks). Runs after Vite finishes so
+  // emptyOutDir doesn't wipe the output. To add a new script, add it here.
   const bundleContentScripts: Plugin = {
     name: 'bundle-content-scripts',
     async closeBundle() {
@@ -33,6 +48,9 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       bundleContentScripts,
+      // Chrome and Firefox need different manifests (e.g. service_worker vs.
+      // background scripts, Firefox's gecko settings), so each build copies
+      // its own as manifest.json, plus LICENSE, NOTICE and the PNG icons.
       {
         name: 'copy-manifest-and-icons',
         writeBundle() {

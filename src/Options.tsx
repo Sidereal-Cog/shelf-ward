@@ -1,13 +1,25 @@
+/**
+ * Options page UI: shows the blocked authors and lets the user unblock them.
+ * Opened by clicking the Shelf Ward toolbar icon (see `background.ts`).
+ */
 import { useEffect, useState } from 'react';
 import browser from 'webextension-polyfill';
 import { X } from 'lucide-react';
 import type { BlockedAuthor, StorageData } from './types';
 
+/**
+ * Full-page list of blocked authors with an unblock (X) button for each.
+ *
+ * Stays in sync with `storage.sync`: if the user blocks or unblocks someone on
+ * Amazon while this page is open, the list updates without a reload.
+ */
 export function Options() {
   const [authors, setAuthors] = useState<BlockedAuthor[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Load the list once, then listen for changes from other tabs. The cleanup
+  // removes the listener when the component unmounts.
   useEffect(() => {
     void browser.storage.sync
       .get({ blockedAuthors: [] })
@@ -22,6 +34,13 @@ export function Options() {
     return () => browser.storage.onChanged.removeListener(listener);
   }, []);
 
+  /**
+   * Removes one author from the blocked list and saves it.
+   *
+   * `isSaving` disables every unblock button while a save is in progress, so
+   * two quick clicks can't each save a list built from the same stale copy.
+   * On failure, the list is left as-is and an inline error is shown.
+   */
   async function removeAuthor({ id, name }: BlockedAuthor): Promise<void> {
     setIsSaving(true);
     setError(null);
@@ -56,6 +75,7 @@ export function Options() {
             Books from these authors are grayed out on Amazon.
           </p>
 
+          {/* Error from the last failed unblock */}
           {error && (
             <p
               role="alert"
@@ -65,6 +85,7 @@ export function Options() {
             </p>
           )}
 
+          {/* Empty state, or the list of blocked authors */}
           {authors.length === 0 ? (
             <div className="text-center py-12 text-sc-text-secondary">
               <p className="text-sm">No blocked authors yet.</p>

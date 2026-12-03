@@ -1,3 +1,8 @@
+/*
+ * Options page styles. Each token in @theme becomes a Tailwind utility,
+ * e.g. --color-sc-navy → bg-sc-navy / text-sc-navy. Content script styles
+ * live separately in STYLES in src/contentUtils.ts.
+ */
 @import "tailwindcss";
 
 @theme {
